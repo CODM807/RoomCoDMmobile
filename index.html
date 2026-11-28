@@ -340,6 +340,42 @@ body[data-view="explore"]:not(.editing) #content>[data-view]:not([data-view="exp
 @media (prefers-reduced-motion:reduce){.room,.room .ic,h1{animation:none}.reveal{opacity:1;transform:none;transition:none}}
 .ch-s{padding:0 18px;border:0;border-radius:14px;background:linear-gradient(135deg,#ffb938,#ff7a2a);color:#111;font:inherit;font-weight:900;cursor:pointer}
 </style>
+<style id="v3theme">
+/* ===== تم بنفش + اکسپلور (ویرایش ۳) — رنگ‌ها را از همین چند متغیر عوض کن ===== */
+:root:not([data-theme="light"]){--bg:#0f0822;--card:#1a1036;--text:#f6f1ff;--muted:#b8aadb;--line:#38276b;--vio:#8b5cf6;--mag:#d946ef;color-scheme:dark}
+html:not([data-theme="light"]) body{background:radial-gradient(900px 560px at 88% -6%,rgba(139,92,246,.55),transparent 62%),radial-gradient(760px 520px at 0% 8%,rgba(217,70,239,.30),transparent 60%),radial-gradient(900px 600px at 50% 112%,rgba(14,165,183,.28),transparent 60%),linear-gradient(180deg,#140a2e,#26104a 52%,#0f1f3b) fixed}
+:root:not([data-theme="light"]) .room{background:linear-gradient(160deg,rgba(52,24,104,.93),rgba(26,14,60,.95)) padding-box,conic-gradient(from var(--ang),#a78bfa,#ec4899,#f5a524,#38bdf8,#a78bfa) border-box!important;box-shadow:0 24px 60px -24px rgba(139,92,246,.75)}
+:root:not([data-theme="light"]) h2::before{background:linear-gradient(180deg,var(--vio),var(--mag));box-shadow:0 0 14px var(--mag)}
+:root:not([data-theme="light"]) .btn{background:linear-gradient(135deg,#ffb938,#ff7a2a);box-shadow:0 10px 26px -10px rgba(255,122,42,.8)}
+:root:not([data-theme="light"]) .stats div,:root:not([data-theme="light"]) .timer div{background:rgba(255,255,255,.07);border-color:rgba(190,160,255,.3)}
+:root:not([data-theme="light"]) #bnav{background:rgba(48,28,96,.55);border-color:rgba(200,170,255,.25);box-shadow:0 14px 40px -10px rgba(80,30,160,.7)}
+:root:not([data-theme="light"]) #chatPanel{background:radial-gradient(700px 480px at 90% -5%,rgba(139,92,246,.5),transparent 60%),radial-gradient(700px 500px at 5% 100%,rgba(217,70,239,.28),transparent 60%),linear-gradient(180deg,#140a2e,#2a1152 55%,#13203f)}
+#chatPanel .ch-h{border:0;padding:18px 18px 8px}#chatPanel .ch-h b{font-size:22px}
+#chatPanel .ch-x{background:rgba(255,255,255,.1)}
+#chatPanel .ch-f,#chatPanel .ch-sheet{background:rgba(20,10,46,.88)}
+#chatPanel .ch-b{background:rgba(255,255,255,.09)}
+.ch-segbox{padding:0 12px}
+.ch-seg{display:flex;padding:5px;border-radius:20px;background:rgba(255,255,255,.08);margin:4px 0 8px;border:1px solid rgba(255,255,255,.08)}
+.ch-seg button{flex:1;padding:11px 6px;border:0;border-radius:16px;background:transparent;color:var(--muted);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.ch-seg button.on{background:rgba(255,255,255,.15);color:#fff}
+#chatPanel .ch-conv{background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:0;padding:14px 6px;margin:0}
+#chatPanel .ch-conv .ch-av{width:52px;height:52px;font-size:24px;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+#chatPanel .ch-conv>.ch-n{color:#ff5fa2;align-self:flex-start}
+.vx-feed{display:flex;flex-direction:column;gap:14px}
+.vx-card{border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);padding:10px}
+.vx-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.vx-tt{flex:1;min-width:0}
+.vx-stage{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:16/10;display:grid;place-items:center;cursor:pointer}
+.vx-stage.on{aspect-ratio:auto;display:block;cursor:default}
+.vx-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vx-play{position:relative;width:64px;height:64px;border-radius:50%;border:0;background:linear-gradient(135deg,#ffb938,#ff7a2a);color:#111;font-size:26px;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none}
+.vx-info{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 4px #000}
+.vx-video{width:100%;max-height:70vh;background:#000;display:block}
+.vx-frame{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
+.vx-frame.tg{aspect-ratio:auto;height:520px;background:#fff}
+.vx-title{margin:8px 2px 2px;font-weight:700}
+.vx-prep{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:rgba(255,255,255,.07);margin-bottom:10px}
+.vx-msg{text-align:center;margin:6px 0;min-height:18px}
+</style>
 <style id="customCss"></style>
 </head>
 <body>
@@ -1729,12 +1765,189 @@ body[data-view="explore"]:not(.editing) #content>[data-view]:not([data-view="exp
     }
     function show(title, canBack){
       stopChat(); ht.textContent = title; back.style.visibility = canBack ? 'visible' : 'hidden'; back.onclick = viewList; gal.style.visibility = 'hidden';
-      body.textContent = ''; foot.textContent = ''; st.textContent = '';
+      body.textContent = ''; foot.textContent = ''; st.textContent = ''; if (segBox) segBox.textContent = '';
     }
     function denied(){ body.textContent = ''; body.appendChild(mk('p', 'ch-empty', 'دسترسی ممکن نیست. (قوانین Firebase باید اجازه بدهد)')); }
 
+    var vxCache = {}, segBox = null;
+    function segBar(on){
+      var sg = mk('div', 'ch-seg');
+      [['explore', 'اکسپلور', viewExplore], ['chats', 'چت‌ها', viewList]].forEach(function(t){
+        var b = mk('button', t[0] === on ? 'on' : '', t[1]); b.type = 'button';
+        if (t[0] !== on) b.onclick = t[2];
+        sg.appendChild(b);
+      });
+      if (!segBox) { segBox = mk('div', 'ch-segbox'); body.parentNode.insertBefore(segBox, body); }
+      segBox.textContent = ''; segBox.appendChild(sg);
+    }
+    function vidMeta(f){
+      return new Promise(function(res){
+        var u = URL.createObjectURL(f), v = document.createElement('video'), done = false;
+        function fin(p, d){ if (done) return; done = true; URL.revokeObjectURL(u); res({poster: p || '', dur: d || 0}); }
+        v.muted = true; v.preload = 'metadata'; v.setAttribute('playsinline', '');
+        v.onloadedmetadata = function(){ try { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); } catch(x) { fin('', Math.round(v.duration || 0)); } };
+        v.onseeked = function(){
+          try {
+            var k = Math.min(1, 360 / Math.max(v.videoWidth || 1, v.videoHeight || 1)), c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(v.videoWidth * k)); c.height = Math.max(1, Math.round(v.videoHeight * k));
+            c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); fin(c.toDataURL('image/jpeg', 0.6), Math.round(v.duration || 0));
+          } catch(x) { fin('', Math.round(v.duration || 0)); }
+        };
+        v.onerror = function(){ fin('', 0); };
+        setTimeout(function(){ fin('', 0); }, 6000);
+        v.src = u;
+      });
+    }
+    function parseLink(u){
+      u = String(u || '').trim(); var m;
+      if (!/^https:\/\//i.test(u)) return null;
+      if ((m = u.match(/^https:\/\/www\.aparat\.com\/video\/video\/embed\/videohash\/([A-Za-z0-9]+)\/vt\/frame$/)) || (m = u.match(/aparat\.com\/v\/([A-Za-z0-9]+)/))) return {kind: 'embed', src: 'https://www.aparat.com/video/video/embed/videohash/' + m[1] + '/vt/frame', poster: ''};
+      if ((m = u.match(/^https:\/\/www\.youtube\.com\/embed\/([\w-]{11})/)) || (m = u.match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/)|youtu\.be\/)([\w-]{11})/))) return {kind: 'embed', src: 'https://www.youtube.com/embed/' + m[1] + '?rel=0', poster: 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg'};
+      if ((m = u.match(/^https:\/\/t\.me\/(?:s\/)?([A-Za-z]\w{3,31})\/(\d+)/))) return {kind: 'embed', src: 'https://t.me/' + m[1] + '/' + m[2] + '?embed=1&mode=tme', poster: '', tg: true};
+      if (/\.(mp4|webm|mov|m4v)(\?[^#]*)?(#.*)?$/i.test(u)) return {kind: 'direct', src: u, poster: ''};
+      return null;
+    }
+    async function viewExplore(){
+      show('🧭 اکسپلور', false); segBar('explore');
+      var MAXV = 100 * 1024 * 1024, CH = 512 * 1024;
+      var up = mk('button', 'ch-go', '🎬 آپلود ویدیو (تا ۱۰۰ مگابایت)'); up.type = 'button'; body.appendChild(up);
+      var lk = mk('button', 'ch-go', '🔗 افزودن با لینک (حجم نامحدود)'); lk.type = 'button'; lk.style.marginTop = '8px'; body.appendChild(lk);
+      function btns(on){ up.style.display = lk.style.display = on ? '' : 'none'; }
+      var msg = mk('div', 'ch-n vx-msg'); body.appendChild(msg);
+      var feed = mk('div', 'vx-feed'); body.appendChild(feed);
+      feed.appendChild(mk('p', 'ch-empty', 'در حال دریافت...'));
+      var D = await getD(); if (!D) return;
+      var s = D.s, db = D.db;
+      function pad(i){ return ('000' + i).slice(-3); }
+      async function wipe(id){
+        var ps = await s.getDocs(s.collection(db, 'videos', id, 'parts'));
+        for (var k = 0; k < ps.docs.length; k++) await s.deleteDoc(ps.docs[k].ref);
+        await s.deleteDoc(s.doc(db, 'videos', id));
+      }
+      function card(id, m){
+        var c = mk('div', 'vx-card'), top = mk('div', 'vx-top'); top.appendChild(chatAv(m.avatar, m.name));
+        var tt = mk('div', 'vx-tt'); tt.appendChild(mk('b', null, m.name || 'کاربر'));
+        var dt = m.ts && m.ts.toDate ? m.ts.toDate() : null;
+        tt.appendChild(mk('div', 'ch-n', (dt ? dt.toLocaleDateString('fa-IR') + ' · ' + fmtT(dt) + ' · ' : '') + (m.size ? (m.size / 1048576).toFixed(1) + ' مگابایت' : 'لینک')));
+        top.appendChild(tt);
+        if (user && (m.uid === user.uid || document.body.classList.contains('owner'))) {
+          var dl = mk('button', 'ch-d', '🗑'); dl.type = 'button';
+          dl.onclick = async function(){
+            if (!confirm('این ویدیو حذف شود؟')) return;
+            try { await wipe(id); delete vxCache[id]; load(); } catch(x) { msg.textContent = 'حذف نشد'; }
+          };
+          top.appendChild(dl);
+        }
+        c.appendChild(top);
+        var stage = mk('div', 'vx-stage'); if (m.poster && /^(data:image\/|https:\/\/i\.ytimg\.com\/)/.test(m.poster)) { var pi = mk('img', 'vx-poster'); pi.src = m.poster; stage.appendChild(pi); }
+        var pb = mk('button', 'vx-play', '▶'); pb.type = 'button'; stage.appendChild(pb);
+        var info = mk('div', 'vx-info'); stage.appendChild(info); c.appendChild(stage);
+        if (m.title) c.appendChild(mk('div', 'vx-title', m.title));
+        stage.onclick = async function(){
+          if (stage.classList.contains('on')) return;
+          if (m.link) {
+            var L = parseLink(m.link); if (!L) { info.textContent = 'لینک معتبر نیست'; return; }
+            stage.textContent = ''; stage.classList.add('on');
+            if (L.kind === 'embed') { var fr = document.createElement('iframe'); fr.src = L.src; fr.className = 'vx-frame' + (L.tg ? ' tg' : ''); fr.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture'); fr.setAttribute('allowfullscreen', ''); stage.appendChild(fr); }
+            else { var dv = document.createElement('video'); dv.controls = true; dv.autoplay = true; dv.setAttribute('playsinline', ''); dv.src = L.src; dv.className = 'vx-video'; stage.appendChild(dv); }
+            return;
+          }
+          if (!vxCache[id]) {
+            pb.style.display = 'none'; info.textContent = 'در حال دریافت ویدیو...';
+            try {
+              var u8s = new Array(m.chunks), got = 0;
+              var one = function(k){
+                return s.getDoc(s.doc(db, 'videos', id, 'parts', pad(k))).then(function(d){
+                  if (!d.exists()) throw new Error('part');
+                  var bin = atob(d.data().d), u8 = new Uint8Array(bin.length); for (var x = 0; x < bin.length; x++) u8[x] = bin.charCodeAt(x);
+                  u8s[k] = u8; got++; info.textContent = 'در حال دریافت ویدیو... ' + Math.round(got / m.chunks * 100) + '٪';
+                });
+              };
+              for (var i = 0; i < m.chunks; i += 6) {
+                var g = []; for (var j = i; j < Math.min(m.chunks, i + 6); j++) g.push(one(j));
+                await Promise.all(g);
+              }
+              vxCache[id] = URL.createObjectURL(new Blob(u8s, {type: m.mime || 'video/mp4'}));
+            } catch(x) { info.textContent = 'دریافت ممکن نشد'; pb.style.display = ''; return; }
+          }
+          var v = document.createElement('video'); v.controls = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.src = vxCache[id]; v.className = 'vx-video';
+          stage.textContent = ''; stage.classList.add('on'); stage.appendChild(v);
+        };
+        return c;
+      }
+      async function load(){
+        try {
+          var snap = await s.getDocs(s.query(s.collection(db, 'videos'), s.orderBy('ts', 'desc'), s.limit(30)));
+          feed.textContent = ''; var n = 0;
+          snap.docs.forEach(function(d){ var m = d.data(); if (!m.ready) return; n++; feed.appendChild(card(d.id, m)); });
+          if (!n) feed.appendChild(mk('p', 'ch-empty', 'هنوز ویدیویی نیست. اولین نفر باش 🎬'));
+        } catch(x) { feed.textContent = ''; feed.appendChild(mk('p', 'ch-empty', 'دریافت ممکن نشد. (قوانین Firebase باید اجازه بدهد)')); }
+      }
+      async function publish(f, title, pn){
+        var ref = null;
+        try {
+          msg.textContent = 'در حال آماده‌سازی...';
+          var mt = await vidMeta(f), n = Math.ceil(f.size / CH);
+          ref = s.doc(s.collection(db, 'videos'));
+          await s.setDoc(ref, {uid: user.uid, name: myName(), avatar: myAv(), title: title, poster: mt.poster, dur: mt.dur, size: f.size, mime: f.type || 'video/mp4', chunks: n, ready: false, ts: s.serverTimestamp()});
+          var done = 0;
+          var put = async function(k){
+            var d = await toDataURL(f.slice(k * CH, (k + 1) * CH));
+            await s.setDoc(s.doc(db, 'videos', ref.id, 'parts', pad(k)), {i: k, d: d.slice(d.indexOf(',') + 1)});
+            done++; msg.textContent = 'در حال آپلود... ' + Math.round(done / n * 100) + '٪ (صفحه را نبند)';
+          };
+          for (var i = 0; i < n; i += 4) {
+            var g = []; for (var j = i; j < Math.min(n, i + 4); j++) g.push(put(j));
+            await Promise.all(g);
+          }
+          await s.updateDoc(ref, {ready: true});
+          pn.remove(); btns(true); msg.textContent = 'منتشر شد ✅'; load();
+        } catch(x) {
+          msg.textContent = x && x.code === 'permission-denied' ? 'آپلود نشد: قوانین Firebase باید اجازه بدهد.' : 'آپلود نشد. اینترنت یا VPN را بررسی کنید.';
+          if (ref) { try { await wipe(ref.id); } catch(y) {} }
+          pn.remove(); btns(true);
+        }
+      }
+      up.onclick = function(){
+        var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'video/*';
+        fi.onchange = function(){
+          var f = fi.files && fi.files[0]; if (!f) return;
+          if (f.size > MAXV) { msg.textContent = 'حجم ویدیو بیشتر از ۱۰۰ مگابایت است؛ کوتاه‌ترش کن.'; return; }
+          msg.textContent = '';
+          var pn = mk('div', 'vx-prep'); pn.appendChild(mk('div', 'ch-n', '🎞 ' + f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' مگابایت'));
+          var ti = mk('input', 'ch-si'); ti.type = 'text'; ti.placeholder = 'عنوان ویدیو (اختیاری)'; ti.maxLength = 80; pn.appendChild(ti);
+          var row = mk('div'); row.style.cssText = 'display:flex;gap:8px;justify-content:center';
+          var go = mk('button', 'ch-go', 'انتشار'); go.type = 'button'; var cn = mk('button', 'ch-x', '✕'); cn.type = 'button'; cn.style.width = '48px';
+          row.appendChild(go); row.appendChild(cn); pn.appendChild(row);
+          btns(false); body.insertBefore(pn, msg);
+          cn.onclick = function(){ pn.remove(); btns(true); };
+          go.onclick = function(){ go.disabled = true; cn.disabled = true; ti.disabled = true; publish(f, ti.value.trim(), pn); };
+        };
+        fi.click();
+      };
+            lk.onclick = function(){
+        msg.textContent = '';
+        var pn = mk('div', 'vx-prep'); pn.appendChild(mk('div', 'ch-n', 'لینک آپارات، یوتیوب، پست کانال تلگرام (t.me/کانال/شماره) یا فایل مستقیم mp4 را بچسبان'));
+        var ui = mk('input', 'ch-si'); ui.type = 'url'; ui.placeholder = 'https://www.aparat.com/v/...'; ui.style.direction = 'ltr'; pn.appendChild(ui);
+        var ti = mk('input', 'ch-si'); ti.type = 'text'; ti.placeholder = 'عنوان ویدیو (اختیاری)'; ti.maxLength = 80; pn.appendChild(ti);
+        var row = mk('div'); row.style.cssText = 'display:flex;gap:8px;justify-content:center';
+        var go = mk('button', 'ch-go', 'انتشار'); go.type = 'button'; var cn = mk('button', 'ch-x', '✕'); cn.type = 'button'; cn.style.width = '48px';
+        row.appendChild(go); row.appendChild(cn); pn.appendChild(row); btns(false); body.insertBefore(pn, msg);
+        cn.onclick = function(){ pn.remove(); btns(true); };
+        go.onclick = async function(){
+          var L = parseLink(ui.value); if (!L) { msg.textContent = 'لینک معتبر نیست؛ لینک آپارات، یوتیوب، پست تلگرام یا فایل mp4 بگذار.'; return; }
+          go.disabled = true;
+          try {
+            await s.setDoc(s.doc(s.collection(db, 'videos')), {uid: user.uid, name: myName(), avatar: myAv(), title: ti.value.trim(), link: L.kind === 'embed' ? L.src : ui.value.trim(), poster: L.poster, size: 0, chunks: 0, ready: true, ts: s.serverTimestamp()});
+            pn.remove(); btns(true); msg.textContent = 'منتشر شد ✅'; load();
+          } catch(x) { go.disabled = false; msg.textContent = x && x.code === 'permission-denied' ? 'ثبت نشد: قوانین Firebase باید اجازه بدهد.' : 'ثبت نشد. اینترنت یا VPN را بررسی کنید.'; }
+        };
+      };
+load();
+    }
+
     async function viewList(){
-      show('💬 پیام‌ها', false);
+      show('💬 پیام‌ها', false); segBar('chats');
       var nb = mk('button', 'ch-go', '➕ گفتگوی جدید'); nb.type = 'button'; nb.onclick = viewSearch; body.appendChild(nb);
       var le = mk('div', 'ch-convs'); body.appendChild(le);
       le.appendChild(mk('p', 'ch-empty', 'در حال دریافت...'));
