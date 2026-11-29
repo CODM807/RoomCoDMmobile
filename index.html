@@ -1775,10 +1775,20 @@ footer{padding-bottom:calc(var(--navh) + 40px)}
      بعد از ساخت Worker، آدرسش را همین‌جا بگذار، مثل: 'https://chat-files.NAME.workers.dev'
      اگر خالی بماند، فایل‌ها مثل قبل داخل Firestore ذخیره می‌شوند. */
   var TG_WORKER = 'https://chat-files.aliroghankar1404.workers.dev';
-  var TG_MAX = 20 * 1024 * 1024;
+  var TG_MAX = 50 * 1024 * 1024;
+  var TG_PART = 19000000;
   function tgBase(){ return TG_WORKER.replace(/\/+$/, ''); }
   function tgSrc(m){ return tgBase() + '/f/' + encodeURIComponent(m.tg) + '?m=' + encodeURIComponent(m.mime || '') + '&n=' + encodeURIComponent(m.name || ''); }
   function dataToBlob(d){ var p = d.split(','), mm = (p[0].match(/:(.*?);/) || [])[1] || 'application/octet-stream', bin = atob(p[1]), n = bin.length, u = new Uint8Array(n); while (n--) u[n] = bin.charCodeAt(n); return new Blob([u], {type: mm}); }
+  async function tgUploadBig(blob, name, onPart){
+    if (blob.size <= TG_PART) return tgUpload(blob, name);
+    var n = Math.ceil(blob.size / TG_PART), ids = [];
+    for (var i = 0; i < n; i++) {
+      if (typeof onPart === 'function') onPart(i + 1, n);
+      ids.push(await tgUpload(blob.slice(i * TG_PART, (i + 1) * TG_PART), name + '.part' + (i + 1)));
+    }
+    return ids.join(',');
+  }
   async function tgUpload(blob, name, mime){
     var A = await load(), cu = A.a.currentUser; if (!cu) throw new Error('auth');
     var tok = await cu.getIdToken();
@@ -2167,11 +2177,11 @@ load();
           if (TG_WORKER) {
             var gm = file.type || 'application/octet-stream', gn = file.name || 'file', gb = file;
             if (gm.indexOf('image/') === 0 && gm !== 'image/gif') { gb = dataToBlob(await compressImage(file, 1600, 1500 * 1024)); gm = 'image/jpeg'; gn = gn.replace(/\.[^.]+$/, '') + '.jpg'; }
-            else if (file.size > TG_MAX) { st.textContent = 'حجم فایل زیاد است. حداکثر ۲۰ مگابایت.'; return; }
+            else if (file.size > TG_MAX) { st.textContent = 'حجم فایل زیاد است. حداکثر ۵۰ مگابایت.'; return; }
             kind = gm.indexOf('video/') === 0 ? 'video' : (gm.indexOf('image/') === 0 ? 'img' : (gm.indexOf('audio/') === 0 ? 'voice' : 'file'));
             pv = kind === 'video' ? '🎬 ویدیو' : (kind === 'img' ? '📷 عکس' : (kind === 'voice' ? '🎤 صدا' : '📎 فایل'));
             st.textContent = 'در حال آپلود...';
-            var gid = await tgUpload(gb, gn, gm);
+            var gid = await tgUploadBig(gb, gn, function(i, n){ st.textContent = 'در حال آپلود... (' + i + ' از ' + n + ')'; });
             var gok = await sendPayload({kind: kind, tg: gid, mime: gm, name: gn.slice(0, 80), size: gb.size}, pv);
             if (gok) st.textContent = '';
             return;
@@ -2211,7 +2221,7 @@ load();
             if (blob.size > TG_MAX) { st.textContent = 'پیام صوتی خیلی بلند است؛ کوتاه‌تر ضبط کنید.'; return; }
             st.textContent = 'در حال ارسال...';
             try {
-              var vid = await tgUpload(blob, 'voice.' + (/mp4/.test(blob.type) ? 'm4a' : (/ogg/.test(blob.type) ? 'ogg' : 'webm')), blob.type);
+              var vid = await tgUploadBig(blob, 'voice.' + (/mp4/.test(blob.type) ? 'm4a' : (/ogg/.test(blob.type) ? 'ogg' : 'webm')), blob.type);
               var vok = await sendPayload({kind: 'voice', tg: vid, mime: blob.type, dur: Math.max(1, Math.round((Date.now() - t0) / 1000))}, '🎤 پیام صوتی');
               if (vok) st.textContent = '';
             } catch(e) { st.textContent = 'ارسال صدا نشد.'; }
