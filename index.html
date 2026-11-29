@@ -1771,16 +1771,33 @@ footer{padding-bottom:calc(var(--navh) + 40px)}
   }
   function fmtT(d){ try { return d.toLocaleTimeString('fa-IR', {hour: '2-digit', minute: '2-digit', hour12: false}); } catch(x) { return ''; } }
   var MAXB = 650 * 1024;
+  /* ===== انبار فایل روی تلگرام =====
+     بعد از ساخت Worker، آدرسش را همین‌جا بگذار، مثل: 'https://chat-files.NAME.workers.dev'
+     اگر خالی بماند، فایل‌ها مثل قبل داخل Firestore ذخیره می‌شوند. */
+  var TG_WORKER = 'https://chat-files.aliroghankar1404.workers.dev';
+  var TG_MAX = 20 * 1024 * 1024;
+  function tgBase(){ return TG_WORKER.replace(/\/+$/, ''); }
+  function tgSrc(m){ return tgBase() + '/f/' + encodeURIComponent(m.tg) + '?m=' + encodeURIComponent(m.mime || '') + '&n=' + encodeURIComponent(m.name || ''); }
+  function dataToBlob(d){ var p = d.split(','), mm = (p[0].match(/:(.*?);/) || [])[1] || 'application/octet-stream', bin = atob(p[1]), n = bin.length, u = new Uint8Array(n); while (n--) u[n] = bin.charCodeAt(n); return new Blob([u], {type: mm}); }
+  async function tgUpload(blob, name, mime){
+    var A = await load(), cu = A.a.currentUser; if (!cu) throw new Error('auth');
+    var tok = await cu.getIdToken();
+    var fd = new FormData(); fd.append('file', blob, name || 'file');
+    var r = await fetch(tgBase() + '/up', {method: 'POST', headers: {Authorization: 'Bearer ' + tok}, body: fd});
+    var j = null; try { j = await r.json(); } catch(x) {}
+    if (!r.ok || !j || !j.id) throw new Error((j && j.error) || 'upload');
+    return j.id;
+  }
   function toDataURL(blob){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = function(){ rej(new Error('read')); }; r.readAsDataURL(blob); }); }
-  function compressImage(file){
+  function compressImage(file, md, mb){
     return new Promise(function(res, rej){
       var url = URL.createObjectURL(file), im = new Image();
       im.onload = function(){
-        var w = im.width, h = im.height, m = Math.max(w, h), k = m > 1024 ? 1024 / m : 1;
+        var w = im.width, h = im.height, m = Math.max(w, h), k = m > (md || 1024) ? (md || 1024) / m : 1;
         var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
         var q = 0.72, d = c.toDataURL('image/jpeg', q);
-        while (d.length * 0.75 > MAXB && q > 0.3) { q -= 0.1; d = c.toDataURL('image/jpeg', q); }
+        while (d.length * 0.75 > (mb || MAXB) && q > 0.3) { q -= 0.1; d = c.toDataURL('image/jpeg', q); }
         res(d);
       };
       im.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('img')); };
@@ -1792,6 +1809,15 @@ footer{padding-bottom:calc(var(--navh) + 40px)}
     o.onclick = function(){ o.remove(); }; document.body.appendChild(o);
   }
   function chatMedia(b, m){
+    if (m.tg) {
+      if (!TG_WORKER) { b.appendChild(mk('div', 'ch-n', 'فایل در دسترس نیست.')); return; }
+      var u = tgSrc(m);
+      if (m.kind === 'img') { var gi = mk('img', 'ch-img'); gi.loading = 'lazy'; gi.src = u; gi.onclick = function(){ lightbox(u); }; b.appendChild(gi); }
+      else if (m.kind === 'voice') { var ga = document.createElement('audio'); ga.controls = true; ga.preload = 'none'; ga.src = u; ga.className = 'ch-au'; b.appendChild(ga); if (m.dur) b.appendChild(mk('div', 'ch-n', 'مدت: ' + m.dur + ' ثانیه')); }
+      else if (m.kind === 'video') { var gv = document.createElement('video'); gv.controls = true; gv.setAttribute('playsinline', ''); gv.preload = 'metadata'; gv.src = u; gv.className = 'ch-vid'; b.appendChild(gv); }
+      else { var gf = mk('a', 'ch-file', '📎 ' + (m.name || 'فایل')); gf.href = u; gf.target = '_blank'; gf.rel = 'noopener'; b.appendChild(gf); }
+      return;
+    }
     var d = typeof m.data === 'string' ? m.data : '';
     if (m.kind === 'img' && /^data:image\/(jpeg|png|webp|gif)/.test(d)) { var im = mk('img', 'ch-img'); im.src = d; im.onclick = function(){ lightbox(d); }; b.appendChild(im); }
     else if (m.kind === 'voice' && d.indexOf('data:audio/') === 0) { var a = document.createElement('audio'); a.controls = true; a.src = d; a.className = 'ch-au'; b.appendChild(a); if (m.dur) b.appendChild(mk('div', 'ch-n', 'مدت: ' + m.dur + ' ثانیه')); }
@@ -2138,6 +2164,18 @@ load();
         st.textContent = 'در حال آماده‌سازی...';
         try {
           var kind, d, pv;
+          if (TG_WORKER) {
+            var gm = file.type || 'application/octet-stream', gn = file.name || 'file', gb = file;
+            if (gm.indexOf('image/') === 0 && gm !== 'image/gif') { gb = dataToBlob(await compressImage(file, 1600, 1500 * 1024)); gm = 'image/jpeg'; gn = gn.replace(/\.[^.]+$/, '') + '.jpg'; }
+            else if (file.size > TG_MAX) { st.textContent = 'حجم فایل زیاد است. حداکثر ۲۰ مگابایت.'; return; }
+            kind = gm.indexOf('video/') === 0 ? 'video' : (gm.indexOf('image/') === 0 ? 'img' : (gm.indexOf('audio/') === 0 ? 'voice' : 'file'));
+            pv = kind === 'video' ? '🎬 ویدیو' : (kind === 'img' ? '📷 عکس' : (kind === 'voice' ? '🎤 صدا' : '📎 فایل'));
+            st.textContent = 'در حال آپلود...';
+            var gid = await tgUpload(gb, gn, gm);
+            var gok = await sendPayload({kind: kind, tg: gid, mime: gm, name: gn.slice(0, 80), size: gb.size}, pv);
+            if (gok) st.textContent = '';
+            return;
+          }
           if (file.type.indexOf('image/') === 0 && file.type !== 'image/gif') { d = await compressImage(file); kind = 'img'; pv = '📷 عکس'; }
           else {
             if (file.size > MAXB) { st.textContent = 'حجم فایل زیاد است. حداکثر حدود ۶۰۰ کیلوبایت (ویدیوی خیلی کوتاه).'; return; }
@@ -2147,7 +2185,7 @@ load();
           }
           var ok = await sendPayload({kind: kind, data: d, mime: file.type || 'application/octet-stream', name: file.name.slice(0, 80)}, pv);
           if (ok) st.textContent = '';
-        } catch(e) { st.textContent = 'ارسال نشد.'; }
+        } catch(e) { st.textContent = TG_WORKER ? 'آپلود نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.' : 'ارسال نشد.'; }
       }
       fin.onchange = function(){ var f0 = fin.files[0]; fin.value = ''; handleFile(f0); };
       fmed.onchange = function(){ var f1 = fmed.files[0]; fmed.value = ''; handleFile(f1); };
@@ -2169,6 +2207,16 @@ load();
           clearInterval(tk); stream.getTracks().forEach(function(t){ t.stop(); }); recUI(false); rec = null;
           if (cancelled) return;
           var blob = new Blob(chunks, {type: mr.mimeType || mt || 'audio/webm'});
+          if (TG_WORKER) {
+            if (blob.size > TG_MAX) { st.textContent = 'پیام صوتی خیلی بلند است؛ کوتاه‌تر ضبط کنید.'; return; }
+            st.textContent = 'در حال ارسال...';
+            try {
+              var vid = await tgUpload(blob, 'voice.' + (/mp4/.test(blob.type) ? 'm4a' : (/ogg/.test(blob.type) ? 'ogg' : 'webm')), blob.type);
+              var vok = await sendPayload({kind: 'voice', tg: vid, mime: blob.type, dur: Math.max(1, Math.round((Date.now() - t0) / 1000))}, '🎤 پیام صوتی');
+              if (vok) st.textContent = '';
+            } catch(e) { st.textContent = 'ارسال صدا نشد.'; }
+            return;
+          }
           if (blob.size > MAXB) { st.textContent = 'پیام صوتی خیلی بلند است؛ کوتاه‌تر ضبط کنید.'; return; }
           st.textContent = 'در حال ارسال...';
           var d = await toDataURL(blob);
@@ -2193,7 +2241,7 @@ load();
       var t1 = mk('button', 'on', '🖼️ عکس و فیلم'), t2 = mk('button', '', '📁 همه (فایل، عکس، صدا)');
       t1.type = 'button'; t2.type = 'button'; tabs.appendChild(t1); tabs.appendChild(t2); body.appendChild(tabs);
       var box = mk('div'); body.appendChild(box);
-      var all = docs.map(function(d){ return d.data(); }).filter(function(m){ return m.kind && m.data; }).reverse();
+      var all = docs.map(function(d){ return d.data(); }).filter(function(m){ return m.kind && (m.data || m.tg); }).reverse();
       function draw(everything){
         box.textContent = ''; t1.className = everything ? '' : 'on'; t2.className = everything ? 'on' : '';
         var it = all.filter(function(m){ return everything || m.kind === 'img' || m.kind === 'video'; });
