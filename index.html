@@ -436,6 +436,11 @@ body.kb #chatPanel .ch-f{padding-bottom:calc(10px + env(safe-area-inset-bottom,0
 #toTop{bottom:calc(var(--navh) + 70px)}
 .toast{bottom:calc(var(--navh) + 12px);z-index:300}
 footer{padding-bottom:calc(var(--navh) + 40px)}
+.ch-vp{display:flex;align-items:center;gap:10px;min-width:190px;padding:4px 2px;direction:ltr}
+.ch-vpb{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:linear-gradient(135deg,#ffb938,#ff7a2a);color:#1b0f00;font-size:15px;cursor:pointer}
+.ch-vpbar{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}
+.ch-vpbar i{display:block;height:100%;width:0;background:#ffb938}
+.ch-vpt{flex:none;font-size:12px;font-weight:700;min-width:34px;text-align:right}
 </style>
 <style id="customCss"></style>
 </head>
@@ -1769,6 +1774,7 @@ footer{padding-bottom:calc(var(--navh) + 40px)}
     else { s.textContent = String(name || '؟').trim().charAt(0).toUpperCase(); s.style.background = '#3b4656'; }
     return s;
   }
+  function fmtSec(s){ s = Math.max(0, s | 0); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   function fmtT(d){ try { return d.toLocaleTimeString('fa-IR', {hour: '2-digit', minute: '2-digit', hour12: false}); } catch(x) { return ''; } }
   var MAXB = 650 * 1024;
   /* ===== انبار فایل روی تلگرام =====
@@ -1823,7 +1829,21 @@ footer{padding-bottom:calc(var(--navh) + 40px)}
       if (!TG_WORKER) { b.appendChild(mk('div', 'ch-n', 'فایل در دسترس نیست.')); return; }
       var u = tgSrc(m);
       if (m.kind === 'img') { var gi = mk('img', 'ch-img'); gi.loading = 'lazy'; gi.src = u; gi.onclick = function(){ lightbox(u); }; b.appendChild(gi); }
-      else if (m.kind === 'voice') { var ga = document.createElement('audio'); ga.controls = true; ga.preload = 'none'; ga.src = u; ga.className = 'ch-au'; b.appendChild(ga); if (m.dur) b.appendChild(mk('div', 'ch-n', 'مدت: ' + m.dur + ' ثانیه')); }
+      else if (m.kind === 'voice') {
+        var vp = mk('div', 'ch-vp'), pb = mk('button', 'ch-vpb', '▶'), bar = mk('div', 'ch-vpbar'), fl = mk('i'), tm = mk('span', 'ch-vpt', fmtSec(m.dur || 0)), au = null;
+        pb.type = 'button'; bar.appendChild(fl); vp.appendChild(pb); vp.appendChild(bar); vp.appendChild(tm);
+        pb.onclick = function(){
+          if (!au) {
+            au = new Audio(); au.preload = 'auto'; au.src = u;
+            au.ontimeupdate = function(){ var D = (isFinite(au.duration) && au.duration > 0) ? au.duration : (m.dur || 0); fl.style.width = (D ? Math.min(100, au.currentTime / D * 100) : 0) + '%'; tm.textContent = fmtSec(Math.floor(au.currentTime)) + (D ? ' / ' + fmtSec(Math.round(D)) : ''); };
+            au.onended = function(){ pb.textContent = '▶'; fl.style.width = '0'; tm.textContent = fmtSec(m.dur || 0); };
+            au.onerror = function(){ pb.textContent = '▶'; tm.textContent = 'پخش نشد'; au = null; };
+          }
+          if (au.paused) { pb.textContent = '⏸'; au.play().catch(function(){ pb.textContent = '▶'; tm.textContent = 'پخش نشد'; au = null; }); }
+          else { au.pause(); pb.textContent = '▶'; }
+        };
+        b.appendChild(vp);
+      }
       else if (m.kind === 'video') { var gv = document.createElement('video'); gv.controls = true; gv.setAttribute('playsinline', ''); gv.preload = 'metadata'; gv.src = u; gv.className = 'ch-vid'; b.appendChild(gv); }
       else { var gf = mk('a', 'ch-file', '📎 ' + (m.name || 'فایل')); gf.href = u; gf.target = '_blank'; gf.rel = 'noopener'; b.appendChild(gf); }
       return;
