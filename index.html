@@ -460,6 +460,11 @@ footer{padding-bottom:calc(var(--navh) + 40px)}
 .os-box{width:min(100%,520px);max-height:78vh;overflow:auto;border-radius:22px 22px 0 0;background:#1a0f36;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));border:1px solid rgba(255,255,255,.12);color:#fff}
 .os-row{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
 .os-dot{width:10px;height:10px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.vpn-ov{position:fixed;inset:0;z-index:900;background:rgba(5,2,15,.78);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px)}
+.vpn-box{width:min(100%,380px);text-align:center;background:linear-gradient(160deg,#2a1552,#1a0f36);border:1px solid rgba(190,160,255,.35);border-radius:24px;padding:24px 20px;color:#fff;box-shadow:0 30px 80px -20px rgba(139,92,246,.7)}
+.vpn-ic{font-size:44px}.vpn-box h3{margin:6px 0 8px;font-size:20px}.vpn-box p{margin:0 0 18px;line-height:1.9;color:#ddd0ff}
+.vpn-ok{width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#ffb938,#ff7a2a);color:#111;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
+.ac-vpn{color:#ffb938!important;font-weight:800;background:rgba(255,185,56,.12);border:1px solid rgba(255,185,56,.35);border-radius:12px;padding:8px 10px;margin:0 0 10px!important}
 </style>
 <style id="customCss"></style>
 </head>
@@ -1701,7 +1706,7 @@ footer{padding-bottom:calc(var(--navh) + 40px)}
       c.appendChild(mk('p', null, 'گوگل ورود را داخل مرورگر تلگرام و اینستاگرام قبول نمی‌کند. لینک سایت را در Chrome یا Safari باز کن و آنجا اکانتت را بساز.'));
       c.appendChild(copyBtn());
     } else {
-      var g = mk('button', 'ac-main ac-g'); g.type = 'button'; g.innerHTML = G + '<span>ساخت اکانت با گوگل</span>'; g.onclick = signIn; c.appendChild(g);
+      var g = mk('button', 'ac-main ac-g'); g.type = 'button'; c.appendChild(mk('p', 'ac-vpn', '⚠️ برای ساخت اکانت، حتماً فیلترشکن روشن باشد.')); g.innerHTML = G + '<span>ساخت اکانت با گوگل</span>'; g.onclick = signIn; c.appendChild(g);
     }
     var sk = mk('button', 'ac-sec', 'فعلاً فقط می‌خواهم سایت را ببینم'); sk.type = 'button';
     sk.onclick = function(){ try { localStorage.setItem('authSkip', '1'); } catch(x) {} closeOv(); };
@@ -2434,6 +2439,7 @@ load();
         var rows = snap.docs.map(function(x){ var v = x.data(); return {id: x.id, name: v.name || 'بدون نام', avatar: String(v.avatar || '0'), photo: v.photo || '', t: v.lastSeen && v.lastSeen.toMillis ? v.lastSeen.toMillis() : 0}; });
         rows.sort(function(a, b){ return b.t - a.t; });
         list.textContent = ''; if (!rows.length) list.appendChild(mk('p', 'ch-n', 'موردی نیست.'));
+        if (mode === 'all' && d.s.getCountFromServer) { try { var allc = (await d.s.getCountFromServer(cu)).data().count; if (allc > rows.length) list.appendChild(mk('p', 'ch-n', '⚠️ ' + (allc - rows.length).toLocaleString('fa-IR') + ' حساب ناقص هم هست (وارد شده ولی هنوز اسم انتخاب نکرده)')); } catch(e) {} }
         rows.forEach(function(r){
           var row = mk('div', 'os-row'); row.appendChild(avatar(r.photo ? 'u' : (/^\d+$/.test(r.avatar) ? r.avatar : '0'), 40, r.photo));
           var tx = mk('div'); tx.style.flex = '1'; tx.style.minWidth = '0'; tx.appendChild(mk('b', null, r.name));
@@ -2450,6 +2456,16 @@ load();
       } catch(e) { list.textContent = ''; list.appendChild(mk('p', 'ch-n', 'دریافت ممکن نشد. (قوانین Firebase باید اجازه بدهد)')); }
     }
     bAll.onclick = function(){ sheet('all'); }; bOn.onclick = function(){ sheet('on'); };
+    (function(){
+      var seen = false; try { seen = sessionStorage.getItem('vpnSeen') === '1'; } catch(x) {}
+      if (seen) return;
+      var vo = mk('div', 'vpn-ov'), vb = mk('div', 'vpn-box');
+      vb.appendChild(mk('div', 'vpn-ic', '🛡️')); vb.appendChild(mk('h3', null, 'توجه'));
+      vb.appendChild(mk('p', null, 'برای فعال بودن تمام قابلیت‌های سایت با فیلترشکن وارد شوید.'));
+      var vk = mk('button', 'vpn-ok', 'باشه'); vk.type = 'button';
+      vk.onclick = function(){ try { sessionStorage.setItem('vpnSeen', '1'); } catch(x) {} vo.remove(); };
+      vb.appendChild(vk); vo.appendChild(vb); document.body.appendChild(vo);
+    })();
     var mv = /^#v=([A-Za-z0-9]+)$/.exec(location.hash || '');
     if (mv) { window.__openV = mv[1]; whenReady(function(){ openChat(); }); }
   })();
