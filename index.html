@@ -443,6 +443,24 @@ footer{padding-bottom:calc(var(--navh) + 40px)}
 .ch-vpbar i{display:block;height:100%;width:0;background:#ffb938}
 .ch-vpt{flex:none;font-size:12px;font-weight:700;min-width:34px;text-align:right}
 </style>
+<style id="v5">
+/* ===== ویرایش ۵: لایک/کامنت/اشتراک + آمار مخصوص ادمین ===== */
+.vx-act{display:flex;gap:8px;margin:8px 0 2px}
+.vx-ab{flex:1;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:var(--text);border-radius:14px;padding:9px 6px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.vx-ab.on{border-color:#ff5fa2;color:#ff5fa2}
+.vx-cm{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.15)}
+.vx-cr{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+.vx-cb{flex:1;min-width:0;background:rgba(255,255,255,.06);border-radius:12px;padding:6px 10px;word-break:break-word}
+.vx-cb b{font-size:13px}.vx-cb div{font-size:14px}
+.vx-cf{display:flex;gap:6px;margin-top:6px}.vx-cf .ch-si{flex:1;min-width:0}
+.vx-hl{box-shadow:0 0 0 3px #ff5fa2,0 0 30px rgba(255,95,162,.6)}
+#ownStats{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:108px;z-index:60;display:flex;gap:6px}
+#ownStats button{border:1px solid rgba(255,255,255,.22);background:rgba(20,10,46,.82);color:#fff;border-radius:99px;padding:0 12px;height:42px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;backdrop-filter:blur(8px)}
+.os-sheet{position:fixed;inset:0;z-index:400;background:rgba(5,2,15,.72);display:flex;align-items:flex-end;justify-content:center}
+.os-box{width:min(100%,520px);max-height:78vh;overflow:auto;border-radius:22px 22px 0 0;background:#1a0f36;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));border:1px solid rgba(255,255,255,.12);color:#fff}
+.os-row{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+.os-dot{width:10px;height:10px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+</style>
 <style id="customCss"></style>
 </head>
 <body>
@@ -1989,11 +2007,70 @@ footer{padding-bottom:calc(var(--navh) + 40px)}
           };
           top.appendChild(dl);
         }
-        c.appendChild(top);
+        c.appendChild(top); c.setAttribute('data-id', id);
         var stage = mk('div', 'vx-stage'); if (m.poster && /^(data:image\/|https:\/\/i\.ytimg\.com\/)/.test(m.poster)) { var pi = mk('img', 'vx-poster'); pi.src = m.poster; stage.appendChild(pi); }
         var pb = mk('button', 'vx-play', '▶'); pb.type = 'button'; stage.appendChild(pb);
         var info = mk('div', 'vx-info'); stage.appendChild(info); c.appendChild(stage);
         if (m.title) c.appendChild(mk('div', 'vx-title', m.title));
+        var act = mk('div', 'vx-act'), lc = m.likeCount || 0, liked = false;
+        var lb = mk('button', 'vx-ab', '🤍 ' + lc); lb.type = 'button';
+        s.getDoc(s.doc(db, 'videos', id, 'likes', user.uid)).then(function(d){ if (d.exists()) { liked = true; lb.textContent = '❤️ ' + lc; lb.classList.add('on'); } }).catch(function(){});
+        lb.onclick = async function(){
+          lb.disabled = true;
+          try {
+            var b = s.writeBatch(db), lr = s.doc(db, 'videos', id, 'likes', user.uid), vr = s.doc(db, 'videos', id);
+            if (liked) { b.delete(lr); b.update(vr, {likeCount: s.increment(-1)}); } else { b.set(lr, {ts: s.serverTimestamp()}); b.update(vr, {likeCount: s.increment(1)}); }
+            await b.commit(); liked = !liked; lc = Math.max(0, lc + (liked ? 1 : -1));
+            lb.textContent = (liked ? '❤️ ' : '🤍 ') + lc; lb.classList.toggle('on', liked);
+          } catch(x) { msg.textContent = 'ثبت نشد. (قوانین Firebase باید اجازه بدهد)'; }
+          lb.disabled = false;
+        };
+        var cc = m.commentCount || 0, cb = mk('button', 'vx-ab', '💬 ' + cc), cp = null; cb.type = 'button';
+        cb.onclick = function(){
+          if (cp) { cp.remove(); cp = null; return; }
+          cp = mk('div', 'vx-cm'); c.appendChild(cp);
+          var list = mk('div'); cp.appendChild(list);
+          var fr = mk('div', 'vx-cf'), ci = mk('input', 'ch-si'), cs = mk('button', 'ch-s', 'ارسال');
+          ci.type = 'text'; ci.maxLength = 300; ci.placeholder = 'کامنت بنویس...'; cs.type = 'button'; fr.appendChild(ci); fr.appendChild(cs); cp.appendChild(fr);
+          async function loadC(){
+            list.textContent = ''; list.appendChild(mk('p', 'ch-n', 'در حال دریافت...'));
+            try {
+              var sn = await s.getDocs(s.query(s.collection(db, 'videos', id, 'comments'), s.orderBy('ts', 'asc'), s.limit(80)));
+              list.textContent = ''; if (!sn.docs.length) list.appendChild(mk('p', 'ch-n', 'هنوز کامنتی نیست.'));
+              sn.docs.forEach(function(d){
+                var v = d.data(), r = mk('div', 'vx-cr'); r.appendChild(chatAv(v.avatar, v.name));
+                var bx = mk('div', 'vx-cb'); bx.appendChild(mk('b', null, v.name || 'کاربر')); bx.appendChild(mk('div', null, v.text || '')); r.appendChild(bx);
+                if (user && (v.uid === user.uid || m.uid === user.uid || document.body.classList.contains('owner'))) {
+                  var dd = mk('button', 'ch-d', '🗑'); dd.type = 'button';
+                  dd.onclick = async function(){
+                    try { var b = s.writeBatch(db); b.delete(d.ref); b.update(s.doc(db, 'videos', id), {commentCount: s.increment(-1)}); await b.commit(); cc = Math.max(0, cc - 1); cb.textContent = '💬 ' + cc; loadC(); }
+                    catch(x) { msg.textContent = 'حذف نشد'; }
+                  };
+                  r.appendChild(dd);
+                }
+                list.appendChild(r);
+              });
+            } catch(x) { list.textContent = ''; list.appendChild(mk('p', 'ch-n', 'دریافت ممکن نشد. (قوانین Firebase)')); }
+          }
+          cs.onclick = async function(){
+            var t = ci.value.trim(); if (!t) return; cs.disabled = true;
+            try {
+              var b = s.writeBatch(db), cr = s.doc(s.collection(db, 'videos', id, 'comments'));
+              b.set(cr, {uid: user.uid, name: myName(), avatar: myAv(), text: t, ts: s.serverTimestamp()}); b.update(s.doc(db, 'videos', id), {commentCount: s.increment(1)});
+              await b.commit(); ci.value = ''; cc++; cb.textContent = '💬 ' + cc; await loadC();
+            } catch(x) { msg.textContent = 'ارسال نشد. (قوانین Firebase باید اجازه بدهد)'; }
+            cs.disabled = false;
+          };
+          ci.onkeydown = function(e){ if (e.key === 'Enter') cs.onclick(); };
+          loadC();
+        };
+        var sb = mk('button', 'vx-ab', '↗ اشتراک'); sb.type = 'button';
+        sb.onclick = async function(){
+          var url = location.origin + location.pathname + '#v=' + id, tx = (m.title || 'ویدیو') + ' — ' + (m.name || '');
+          try { if (navigator.share) { await navigator.share({title: document.title, text: tx, url: url}); return; } } catch(x) { if (x && x.name === 'AbortError') return; }
+          try { await navigator.clipboard.writeText(url); msg.textContent = 'لینک کپی شد ✅'; } catch(x) { prompt('لینک را کپی کن:', url); }
+        };
+        act.appendChild(lb); act.appendChild(cb); act.appendChild(sb); c.appendChild(act);
         stage.onclick = async function(){
           if (stage.classList.contains('on')) return;
           if (m.link) {
@@ -2032,6 +2109,7 @@ footer{padding-bottom:calc(var(--navh) + 40px)}
           feed.textContent = ''; var n = 0;
           snap.docs.forEach(function(d){ var m = d.data(); if (!m.ready) return; n++; feed.appendChild(card(d.id, m)); });
           if (!n) feed.appendChild(mk('p', 'ch-empty', 'هنوز ویدیویی نیست. اولین نفر باش 🎬'));
+          if (window.__openV) { var tg = feed.querySelector('[data-id="' + window.__openV + '"]'); window.__openV = ''; if (tg) { tg.scrollIntoView({block: 'center'}); tg.classList.add('vx-hl'); } }
         } catch(x) { feed.textContent = ''; feed.appendChild(mk('p', 'ch-empty', 'دریافت ممکن نشد. (قوانین Firebase باید اجازه بدهد)')); }
       }
       async function publish(f, title, pn){
@@ -2315,10 +2393,66 @@ load();
       }
       t1.onclick = function(){ draw(false); }; t2.onclick = function(){ draw(true); }; draw(false);
     }
-    viewList();
+    if (window.__dmTo) { var dmt = window.__dmTo; window.__dmTo = null; viewThread(dmt); } else if (window.__openV) viewExplore(); else viewList();
   }
   window.__chatTap = openChat;
   window.__closeChat = closeChat;
+  /* ---- حضور آنلاین + آمار مخصوص ادمین + لینک مستقیم پست ---- */
+  (function(){
+    var ONLINE_MS = 240000;
+    function beat(){
+      if (!user || document.hidden) return;
+      loadDb().then(function(d){ return d.s.setDoc(d.s.doc(d.db, 'users', user.uid), {lastSeen: d.s.serverTimestamp()}, {merge: true}); }).catch(function(){});
+    }
+    setTimeout(beat, 4000); setInterval(beat, 120000);
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) beat(); });
+    document.addEventListener('siteuser', function(){ setTimeout(beat, 800); });
+
+    var os = document.createElement('div'); os.id = 'ownStats'; os.className = 'owner-only';
+    var bAll = mk('button', null, '👥 …'), bOn = mk('button', null, '🟢 …'); bAll.type = 'button'; bOn.type = 'button';
+    os.appendChild(bAll); os.appendChild(bOn); document.body.appendChild(os);
+    async function stats(){
+      if (!document.body.classList.contains('owner') || !user || document.hidden) return;
+      try {
+        var d = await loadDb(), cu = d.s.collection(d.db, 'users');
+        var cnt = async function(q){ return d.s.getCountFromServer ? (await d.s.getCountFromServer(q)).data().count : (await d.s.getDocs(q)).size; };
+        var a = await cnt(cu), o = await cnt(d.s.query(cu, d.s.where('lastSeen', '>', new Date(Date.now() - ONLINE_MS))));
+        bAll.textContent = '👥 ' + a.toLocaleString('fa-IR') + ' حساب'; bOn.textContent = '🟢 ' + o.toLocaleString('fa-IR') + ' آنلاین';
+      } catch(e) { bAll.textContent = '👥 ؟'; bOn.textContent = '🟢 ؟'; }
+    }
+    setTimeout(stats, 2500); setTimeout(stats, 9000); setInterval(stats, 60000);
+    document.addEventListener('siteuser', function(){ setTimeout(stats, 1500); });
+    async function sheet(mode){
+      var ov2 = mk('div', 'os-sheet'), bx = mk('div', 'os-box'); ov2.appendChild(bx); document.body.appendChild(ov2);
+      ov2.onclick = function(e){ if (e.target === ov2) ov2.remove(); };
+      var tt = mk('b', null, mode === 'on' ? '🟢 آنلاین‌ها' : '👥 همه‌ی حساب‌ها'); tt.style.fontSize = '17px'; bx.appendChild(tt);
+      var list = mk('div'); bx.appendChild(list); list.appendChild(mk('p', 'ch-n', 'در حال دریافت...'));
+      try {
+        var d = await loadDb(), cu = d.s.collection(d.db, 'users'), now = Date.now();
+        var q = mode === 'on' ? d.s.query(cu, d.s.where('lastSeen', '>', new Date(now - ONLINE_MS)), d.s.limit(200)) : d.s.query(cu, d.s.limit(300));
+        var snap = await d.s.getDocs(q);
+        var rows = snap.docs.map(function(x){ var v = x.data(); return {id: x.id, name: v.name || 'بدون نام', avatar: String(v.avatar || '0'), photo: v.photo || '', t: v.lastSeen && v.lastSeen.toMillis ? v.lastSeen.toMillis() : 0}; });
+        rows.sort(function(a, b){ return b.t - a.t; });
+        list.textContent = ''; if (!rows.length) list.appendChild(mk('p', 'ch-n', 'موردی نیست.'));
+        rows.forEach(function(r){
+          var row = mk('div', 'os-row'); row.appendChild(avatar(r.photo ? 'u' : (/^\d+$/.test(r.avatar) ? r.avatar : '0'), 40, r.photo));
+          var tx = mk('div'); tx.style.flex = '1'; tx.style.minWidth = '0'; tx.appendChild(mk('b', null, r.name));
+          var on = r.t && now - r.t < ONLINE_MS, lt = r.t ? new Date(r.t) : null;
+          tx.appendChild(mk('div', 'ch-n', on ? 'آنلاین' : (lt ? 'آخرین بازدید: ' + lt.toLocaleDateString('fa-IR') + ' · ' + fmtT(lt) : 'بدون سابقه')));
+          row.appendChild(tx); if (on) row.appendChild(mk('span', 'os-dot'));
+          if (r.id !== user.uid) {
+            var pm = mk('button', 'ch-d', '💬'); pm.type = 'button';
+            pm.onclick = function(){ ov2.remove(); window.__dmTo = {uid: r.id, name: r.name, avatar: /^\d+$/.test(r.avatar) ? r.avatar : ''}; openChat(); };
+            row.appendChild(pm);
+          }
+          list.appendChild(row);
+        });
+      } catch(e) { list.textContent = ''; list.appendChild(mk('p', 'ch-n', 'دریافت ممکن نشد. (قوانین Firebase باید اجازه بدهد)')); }
+    }
+    bAll.onclick = function(){ sheet('all'); }; bOn.onclick = function(){ sheet('on'); };
+    var mv = /^#v=([A-Za-z0-9]+)$/.exec(location.hash || '');
+    if (mv) { window.__openV = mv[1]; whenReady(function(){ openChat(); }); }
+  })();
   var was = '', skip = ''; try { was = localStorage.getItem('authWas') || ''; skip = localStorage.getItem('authSkip') || ''; } catch(x) {}
   if (was) { load().then(function(m){ attach(m); loadDb().catch(function(){}); }).catch(function(){ flush(); draw(); }); setTimeout(flush, 7000); }
   else if (!skip) setTimeout(function(){ if (!user && !ov && !document.body.classList.contains('owner') && location.hash !== '#edit') openWelcome(); }, 1200);
